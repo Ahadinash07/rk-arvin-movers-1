@@ -1,0 +1,110 @@
+{
+  "armchair-handover": {
+    "width": 1600,
+    "height": 900,
+    "bytes": 149750,
+    "originalBytes": 444998
+  },
+  "armchair-handover-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 56660,
+    "originalBytes": 444998
+  },
+  "condo-trolley": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 129218,
+    "originalBytes": 482938
+  },
+  "condo-trolley-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 50560,
+    "originalBytes": 482938
+  },
+  "loading-bay": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 128570,
+    "originalBytes": 486370
+  },
+  "loading-bay-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 60276,
+    "originalBytes": 486370
+  },
+  "office-move": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 128100,
+    "originalBytes": 320348
+  },
+  "office-move-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 57652,
+    "originalBytes": 320348
+  },
+  "sideboard-carry": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 137626,
+    "originalBytes": 317604
+  },
+  "sideboard-carry-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 51854,
+    "originalBytes": 317604
+  },
+  "sofa-carry": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 141284,
+    "originalBytes": 403612
+  },
+  "sofa-carry-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 56940,
+    "originalBytes": 403612
+  },
+  "street-cabinet": {
+    "width": 1600,
+    "height": 900,
+    "bytes": 153332,
+    "originalBytes": 472942
+  },
+  "street-cabinet-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 59418,
+    "originalBytes": 472942
+  },
+  "terrace-loading": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 138338,
+    "originalBytes": 397636
+  },
+  "terrace-loading-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 57846,
+    "originalBytes": 397636
+  },
+  "villa-unloading": {
+    "width": 1600,
+    "height": 900,
+    "bytes": 146914,
+    "originalBytes": 395564
+  },
+  "villa-unloading-m": {
+    "width": 800,
+    "height": 600,
+    "bytes": 45730,
+    "originalBytes": 395564
+  }
+}
