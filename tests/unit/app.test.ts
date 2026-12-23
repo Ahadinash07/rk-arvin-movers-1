@@ -18,7 +18,7 @@ const { GET: exportCsv } = await import("@/app/api/admin/leads/export/route");
 const { PUT: putContent } = await import("@/app/api/admin/content/route");
 const { GET: getMediaFile } = await import("@/app/media/[file]/route");
 const { createUser, login, sessionFromToken } = await import("@/lib/auth");
-const { csvCell, deleteLeads, getLeads } = await import("@/lib/leads");
+const { csvCell, deleteLeads, getLeads, leadsEnabled } = await import("@/lib/leads");
 const { getContent, getDraft, publish, restoreContentBackup, rollback, saveDraft, listVersions } = await import("@/lib/content");
 const { addImage, getMedia } = await import("@/lib/media");
 const { sameOrigin } = await import("@/lib/api");
@@ -89,8 +89,10 @@ describe("admin login from .env", () => {
 describe("lead API", () => {
   it("is closed while the website has no form", async () => {
     delete process.env.LEAD_FORM_ENABLED;
+    expect(leadsEnabled()).toBe(false);
     expect((await postLead(req("http://localhost/api/leads/", input()))).status).toBe(404);
     process.env.LEAD_FORM_ENABLED = "1";
+    expect(leadsEnabled()).toBe(true);
   });
   it("stores a lead with all ad parameters", async () => {
     const res = await postLead(req("http://localhost/api/leads/", input()));

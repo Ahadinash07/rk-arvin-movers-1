@@ -26,7 +26,7 @@ const NEW_SECTION: Record<SectionType, unknown> = {
 const uid = (p: string) => `${p}-${Date.now().toString(36)}`;
 const SETTINGS_TABS: (keyof Settings)[] = ["brand", "contact", "theme", "nav", "footerLinks", "ui", "seo", "tracking", "leads"];
 
-export function ContentStudio({ mode }: { mode: "sections" | "pages" | "settings" }) {
+export function ContentStudio({ mode, leadsEnabled = true }: { mode: "sections" | "pages" | "settings"; leadsEnabled?: boolean }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [media, setMedia] = useState<Media[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -183,7 +183,7 @@ export function ContentStudio({ mode }: { mode: "sections" | "pages" | "settings
       {mode === "settings" && (
         <>
           <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto">
-            {SETTINGS_TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`${small} shrink-0 whitespace-nowrap ${tab === t ? "!bg-navy text-white" : ""}`} onClick={() => setTab(t)}>{t === "ui" ? "Buttons and labels" : label(t)}</button>)}
+            {(leadsEnabled ? SETTINGS_TABS : SETTINGS_TABS.filter((t) => t !== "leads")).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`${small} shrink-0 whitespace-nowrap ${tab === t ? "!bg-navy text-white" : ""}`} onClick={() => setTab(t)}>{t === "ui" ? "Buttons and labels" : label(t)}</button>)}
           </div>
           <div className="rounded-[4px] border border-line bg-white p-3 md:p-5">
             <Editor key={tab} name={tab} scope={tab} value={content.settings[tab]} onChange={(v) => change({ settings: { ...content.settings, [tab]: v } })} />

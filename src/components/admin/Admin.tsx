@@ -58,11 +58,12 @@ export function History() {
 }
 
 type UserRow = { id: string; email: string; name: string; role: string };
-export function Users() {
+export function Users({ leadsEnabled = true }: { leadsEnabled?: boolean }) {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [backups, setBackups] = useState<Record<string, string[]>>({});
   const [log, setLog] = useState<{ at: string; user: string; action: string; target: string }[]>([]);
   const [message, setMessage] = useState("");
+  const roleOptions = leadsEnabled ? ROLES : ROLES.filter((r) => r !== "sales");
   const load = useCallback(
     () =>
       Promise.all([api<UserRow[]>("/api/admin/users/"), api<Record<string, string[]>>("/api/admin/backups/"), api<typeof log>("/api/admin/audit/")]).then(
@@ -93,7 +94,7 @@ export function Users() {
         {users.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center gap-3 p-3">
             <span className="mr-auto min-w-0 break-all"><b>{u.name}</b> {u.email}</span>
-            <select aria-label={`Role for ${u.name}`} className="input !w-auto" value={u.role} onChange={(e) => run(() => api(`/api/admin/users/${u.id}/`, { method: "PATCH", body: { role: e.target.value } }), "Role updated.")}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select>
+            <select aria-label={`Role for ${u.name}`} className="input !w-auto" value={u.role} onChange={(e) => run(() => api(`/api/admin/users/${u.id}/`, { method: "PATCH", body: { role: e.target.value } }), "Role updated.")}>{(u.role === "sales" ? ROLES : roleOptions).map((r) => <option key={r}>{r}</option>)}</select>
             <button type="button" className={small} onClick={() => { const password = window.prompt("New password (12+ characters)"); if (password) run(() => api(`/api/admin/users/${u.id}/`, { method: "PATCH", body: { password } }), "Password changed."); }}>Reset password</button>
             <button type="button" className={`${small} text-[#b42318]`} onClick={() => window.confirm(`Delete ${u.email}?`) && run(() => api(`/api/admin/users/${u.id}/`, { method: "DELETE" }), "User deleted.")}>Delete</button>
           </li>
@@ -104,12 +105,12 @@ export function Users() {
         <label className="text-sm font-semibold">Name<input name="name" required className="input" /></label>
         <label className="text-sm font-semibold">Email<input name="email" type="email" required className="input" autoComplete="off" /></label>
         <label className="text-sm font-semibold">Password (12+)<input name="password" type="password" minLength={12} required className="input" autoComplete="new-password" /></label>
-        <label className="text-sm font-semibold">Role<select name="role" className="input" defaultValue="sales">{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <label className="text-sm font-semibold">Role<select name="role" className="input" defaultValue={leadsEnabled ? "sales" : "editor"}>{roleOptions.map((r) => <option key={r}>{r}</option>)}</select></label>
         <button className="btn btn-dark sm:col-span-2 sm:justify-self-start">Create user</button>
       </form>
       <h2 className="mb-2 mt-8 font-display font-bold">Backups</h2>
       <div className="grid max-w-3xl gap-2">
-        {Object.entries(backups).map(([store, files]) => (
+        {Object.entries(backups).filter(([store, files]) => leadsEnabled || store !== "leads" || files.length > 0).map(([store, files]) => (
           <details key={store} className="border border-line bg-white">
             <summary className="min-h-11 cursor-pointer p-3 font-semibold">{store} ({files.length})</summary>
             <ul className="max-h-60 divide-y divide-line overflow-y-auto px-3">

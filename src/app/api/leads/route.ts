@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { fail, handleError, ok, readJson, sameOrigin } from "@/lib/api";
 import { getContent } from "@/lib/content";
-import { addLead } from "@/lib/leads";
+import { addLead, leadsEnabled } from "@/lib/leads";
 import { notifyNewLead } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { LeadInput } from "@/lib/schema";
@@ -24,7 +24,7 @@ async function captchaPasses(token: string, ip: string) {
 export async function POST(req: Request) {
   try {
     // The website has no enquiry form, so the endpoint stays closed unless one is switched back on.
-    if (process.env.LEAD_FORM_ENABLED !== "1") return fail(404, "Not available.");
+    if (!leadsEnabled()) return fail(404, "Not available.");
     if (!sameOrigin(req)) return fail(403, "Cross-site requests are not accepted.");
     const ip = clientIp(req);
     if (!rateLimit(`lead:${ip}`, Number(process.env.LEAD_RATE_LIMIT || 8), 10 * 60_000)) return fail(429, "Too many requests.");

@@ -4,6 +4,7 @@ import { purgeBackups, readStore, updateStore, writeStore, withLock } from "./st
 import { getContent } from "./content";
 
 const DUPLICATE_WINDOW = 24 * 3600_000;
+export const leadsEnabled = () => process.env.LEAD_FORM_ENABLED === "1";
 export const digits = (p: string) => p.replace(/\D/g, "").replace(/^0/, "60");
 
 export const getLeads = () => readStore<Lead[]>("leads", []);
