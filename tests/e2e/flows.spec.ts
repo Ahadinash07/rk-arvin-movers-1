@@ -138,3 +138,33 @@ test("edit, preview, publish, image upload and replace, gallery toggle", async (
   await visitor.goto("/");
   await expect(visitor.getByRole("heading", { level: 1 })).toContainText("#1 Reliable");
 });
+
+test("page CRUD updates live site immediately without rebuilding", async ({ page, browser }) => {
+  await signIn(page);
+  await page.goto("/admin/pages/");
+  await page.getByRole("button", { name: "+ New page" }).click();
+  await page.getByRole("group", { name: "Page address" }).getByRole("textbox").first().fill("hostinger-live-test");
+  await page.getByRole("group", { name: "Page address" }).getByRole("textbox").nth(1).fill("hostinger-live-test-bm");
+  await page.getByRole("group", { name: "Heading" }).getByRole("textbox").first().fill("Live Hostinger Page");
+  await page.getByRole("group", { name: "Heading" }).getByRole("textbox").nth(1).fill("Halaman Langsung Hostinger");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  const visitor = await (await browser.newContext()).newPage();
+  expect((await visitor.goto("/hostinger-live-test/"))?.status()).toBe(404);
+  const preview = await page.context().newPage();
+  await preview.goto("/hostinger-live-test/?preview=1");
+  await expect(preview.getByRole("heading", { level: 1 })).toContainText("Live Hostinger Page");
+
+  await page.getByLabel("Show on website").check();
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByText("Published. The website is updated.")).toBeVisible();
+  await visitor.goto("/hostinger-live-test/");
+  await expect(visitor.getByRole("heading", { level: 1 })).toContainText("Live Hostinger Page");
+
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByText("Published. The website is updated.")).toBeVisible();
+  expect((await visitor.goto("/hostinger-live-test/"))?.status()).toBe(404);
+});

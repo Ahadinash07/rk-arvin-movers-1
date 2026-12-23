@@ -82,6 +82,19 @@ export type Page = z.infer<typeof Page>;
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a #rrggbb colour");
 const idField = (re: RegExp, msg: string) => z.string().max(60).refine((v) => v === "" || re.test(v), msg);
+const assetRef = z
+  .string()
+  .max(300)
+  .refine((v) => {
+    if (v === "") return true;
+    if (v.startsWith("/") && !v.startsWith("//")) return !/\s/.test(v);
+    try {
+      const u = new URL(v);
+      return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Use a path like /og.jpg or an https:// URL");
 
 export const UI_KEYS = [
   "call", "callNow", "callCta", "callUs", "whatsapp", "whatsappCta", "whatsappUs", "menu", "close",
@@ -93,7 +106,7 @@ export const UI_KEYS = [
 export type UiKey = (typeof UI_KEYS)[number];
 
 export const Settings = z.object({
-  brand: z.object({ name: s(80), registeredName: s(80), tagline: L, logoHeader: s(300), logoFooter: s(300) }),
+  brand: z.object({ name: s(80), registeredName: s(80), tagline: L, logoHeader: assetRef, logoFooter: assetRef }),
   contact: z.object({
     phone: z.string().regex(/^\+\d{8,15}$/, "Use the format +60122633148"),
     phoneDisplay: s(30),
@@ -106,7 +119,7 @@ export const Settings = z.object({
   nav: z.array(link).max(12),
   footerLinks: z.array(link).max(16),
   seo: z.object({
-    ogImage: s(300),
+    ogImage: assetRef,
     noindexSite: z.boolean(),
     noindexLandingPages: z.boolean(),
     googleVerification: s(120),

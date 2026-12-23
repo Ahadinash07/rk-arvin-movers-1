@@ -19,7 +19,8 @@ export async function Document({ lang, children }: { lang: Lang; children: React
   const { content } = await load(false);
   const { settings } = content;
   const h = makeHelpers(content, lang);
-  const home = content.pages.find((p) => p.kind === "home")!;
+  const home = content.pages.find((p) => p.kind === "home");
+  const homeHref = home ? pathFor(lang, home) : lang === "ms" ? "/ms/" : "/";
   const visible = content.pages.filter((p) => p.visible);
   const switcher = { pairs: visible.map((p): [string, string] => [pathFor("en", p), pathFor("ms", p)]), lang, label: h.ui("language") };
   const items = settings.nav.map((n) => ({ label: h.tr(n.label), href: h.href(n.key) ?? "" })).filter((i) => i.href);
@@ -29,7 +30,7 @@ export async function Document({ lang, children }: { lang: Lang; children: React
     <html lang={lang} className={fontVars} data-scroll-behavior="smooth">
       <body style={themeStyle(settings.theme)} className="pb-16 md:pb-0">
         <a href="#main" className="btn btn-dark sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60]">{h.ui("skip")}</a>
-        <Header logo={settings.brand.logoHeader} brand={settings.brand.name} home={pathFor(lang, home)} items={items} switcher={switcher} phone={settings.contact.phone} phoneDisplay={settings.contact.phoneDisplay} address={h.tr(settings.contact.address)} wa={waLink(settings, h.ui("waDefault"))} labels={{ callUs: h.ui("callUs"), whatsappUs: h.ui("whatsappUs"), menu: h.ui("menu"), close: h.ui("close"), nav: h.ui("mainNav") }} />
+        <Header logo={settings.brand.logoHeader} brand={settings.brand.name} home={homeHref} items={items} switcher={switcher} phone={settings.contact.phone} phoneDisplay={settings.contact.phoneDisplay} address={h.tr(settings.contact.address)} wa={waLink(settings, h.ui("waDefault"))} labels={{ callUs: h.ui("callUs"), whatsappUs: h.ui("whatsappUs"), menu: h.ui("menu"), close: h.ui("close"), nav: h.ui("mainNav") }} />
         <main id="main">{children}</main>
         <Footer settings={settings} h={h} switcher={switcher} />
 

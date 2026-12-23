@@ -51,9 +51,9 @@ npm run seed
 npm start
 ```
 
-Keep it alive with systemd or pm2 and put Nginx or Caddy in front for HTTPS. The proxy must redirect http to
+Keep it alive with systemd or pm2 (`pm2 start ecosystem.config.mjs`) and put Nginx, Caddy, or Hostinger's proxy in front for HTTPS. The proxy must redirect http to
 https, keep the `Host` header, and set `X-Forwarded-Proto` and `X-Real-IP` (login and form rate limits use it).
-Do not expose port 3000 directly.
+Keep `DATA_DIR` outside your git/deploy directory (e.g. `/var/lib/rk-arvin` or `/home/<user>/rk-arvin-data`) so code updates never overwrite CMS changes, uploads, or backups, and never scale `next start` beyond 1 instance. A health check is exposed at `/api/health/`. Do not expose port 3000 directly.
 
 ## Using the admin
 

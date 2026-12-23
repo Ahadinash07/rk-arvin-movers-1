@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
 import type { Content, Lang, Media, Page } from "@/lib/schema";
-import { makeHelpers, pathFor, siteUrl } from "@/lib/site";
+import { makeHelpers, pathFor, safeUrl, siteUrl } from "@/lib/site";
 
-export const findPage = (content: Content, lang: Lang, slug: string) =>
-  content.pages.find((p) => p.visible && (slug ? p.kind !== "home" && p.slug[lang] === slug : p.kind === "home"));
+export const findPage = (content: Content, lang: Lang, slug: string, includeHidden = false) =>
+  content.pages.find((p) => (includeHidden || p.visible) && (slug ? p.kind !== "home" && p.slug[lang] === slug : p.kind === "home"));
 
 export function metadataFor(content: Content, lang: Lang, page: Page): Metadata {
   const { seo, brand } = content.settings;
   const title = page.seo.title[lang] || page.name[lang];
   const description = page.seo.description[lang];
-  const url = siteUrl() + pathFor(lang, page);
+  const base = siteUrl();
+  const url = base + pathFor(lang, page);
   const noindex = seo.noindexSite || page.seo.noindex || (seo.noindexLandingPages && page.kind === "landing");
   return {
     title: { absolute: title },
     description,
     alternates: {
       canonical: url,
-      languages: { en: siteUrl() + pathFor("en", page), ms: siteUrl() + pathFor("ms", page), "x-default": siteUrl() + pathFor("en", page) },
+      languages: { en: base + pathFor("en", page), ms: base + pathFor("ms", page), "x-default": base + pathFor("en", page) },
     },
     robots: noindex ? { index: false, follow: true } : { index: true, follow: true },
-    openGraph: { type: "website", siteName: brand.name, title, description, url, locale: lang === "ms" ? "ms_MY" : "en_MY", images: [{ url: new URL(seo.ogImage, siteUrl()).href, width: 1200, height: 630 }] },
+    openGraph: { type: "website", siteName: brand.name, title, description, url, locale: lang === "ms" ? "ms_MY" : "en_MY", images: [{ url: safeUrl(seo.ogImage, base), width: 1200, height: 630 }] },
     icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/brand/icon.svg", type: "image/svg+xml" }], apple: "/brand/apple-touch-icon.png" },
     manifest: "/site.webmanifest",
     twitter: { card: "summary_large_image", title, description },
@@ -45,7 +46,7 @@ export function jsonLd(content: Content, media: Media[], lang: Lang, page: Page)
       url: `${base}/`,
       telephone: settings.contact.phone,
       email: settings.contact.email || undefined,
-      image: new URL(settings.seo.ogImage, base).href,
+      image: safeUrl(settings.seo.ogImage, base),
       logo: `${base}/brand/icon-512.png`,
       address: { "@type": "PostalAddress", streetAddress: "A-4-20, PSN Putra Permai Selesa", addressLocality: "Bandar Putra Permai", addressRegion: "Selangor", addressCountry: "MY" },
       areaServed: areas?.type === "areas" ? areas.data.locations.map((l) => h.tr(l.name)) : undefined,

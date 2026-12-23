@@ -23,11 +23,27 @@ export type Helpers = ReturnType<typeof makeHelpers>;
 
 export const waLink = (settings: Settings, message: string) => `https://wa.me/${settings.contact.whatsapp}?text=${encodeURIComponent(message)}`;
 export const telLink = (settings: Settings) => `tel:${settings.contact.phone}`;
+export function safeUrl(raw: string, base: string, fallback = "/og.jpg"): string {
+  try {
+    return new URL(raw || fallback, base).href;
+  } catch {
+    try {
+      return new URL(fallback, base).href;
+    } catch {
+      return fallback;
+    }
+  }
+}
 export const siteUrl = () => {
   const raw =
     process.env.SITE_URL ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
     "http://localhost:3000";
-  return raw.replace(/\/$/, "");
+  const cleaned = raw.trim().replace(/\/$/, "");
+  try {
+    return new URL(cleaned).href.replace(/\/$/, "");
+  } catch {
+    return "http://localhost:3000";
+  }
 };

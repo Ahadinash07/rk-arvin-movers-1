@@ -66,7 +66,7 @@ export function Header({ logo, brand, home, items, switcher, phone, phoneDisplay
       </div>
       <div className="wrap flex h-[68px] items-center gap-2 lg:h-[84px]">
         <Link href={home} className="mr-auto flex shrink-0 items-center py-1" aria-label={brand}>
-          <img src={logo} alt={brand} width={202} height={48} className="h-9 w-auto min-[400px]:h-11 xl:h-12" />
+          {logo ? <img src={logo} alt={brand} width={202} height={48} className="h-9 w-auto min-[400px]:h-11 xl:h-12" /> : <span className="font-display text-lg font-extrabold text-navy">{brand}</span>}
         </Link>
         <nav aria-label={labels.nav} className="mr-auto hidden xl:block">
           <ul className="flex gap-4 font-display text-[0.82rem] font-semibold 2xl:gap-6">

@@ -11,7 +11,7 @@ export function Footer({ settings, h, switcher }: { settings: Settings; h: Helpe
     <footer className="bg-deep text-white/80">
       <div className="wrap grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr]">
         <div>
-          <img src={settings.brand.logoFooter} alt={settings.brand.name} width={320} height={56} loading="lazy" className="h-auto w-full max-w-[340px]" />
+          {settings.brand.logoFooter ? <img src={settings.brand.logoFooter} alt={settings.brand.name} width={320} height={56} loading="lazy" className="h-auto w-full max-w-[340px]" /> : <p className="font-display text-2xl font-extrabold text-white">{settings.brand.name}</p>}
           <p className="mt-6 max-w-sm">{h.ui("footerTag")}</p>
         </div>
         <nav aria-label={h.ui("quickLinks")}>

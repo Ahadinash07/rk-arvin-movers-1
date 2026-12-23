@@ -15,14 +15,14 @@ export type PageProps = { searchParams: Promise<{ preview?: string }>; slug: str
 
 export async function pageMetadata(lang: Lang, slug: string, preview: boolean): Promise<Metadata> {
   const { content, draft } = await load(preview);
-  const page = findPage(content, lang, slug);
+  const page = findPage(content, lang, slug, draft);
   if (!page) return { title: content.settings.ui.notFoundTitle[lang], robots: { index: false } };
   return { ...metadataFor(content, lang, page), ...(draft ? { robots: { index: false } } : {}) };
 }
 
 export async function PageView({ lang, slug, searchParams }: PageProps) {
   const { content, media, draft } = await load((await searchParams).preview === "1");
-  const page = findPage(content, lang, slug);
+  const page = findPage(content, lang, slug, draft);
   if (!page) notFound();
   const nonce = (await headers()).get("x-nonce") ?? "";
   const { settings } = content;
@@ -57,7 +57,7 @@ export async function PageView({ lang, slug, searchParams }: PageProps) {
               <div className="max-w-3xl">
                 <nav aria-label="Breadcrumb" className="mb-4 text-sm">
                   <ol className="flex flex-wrap items-center gap-x-2">
-                    <li><Link href={h.href("home")!} className="link inline-flex min-h-11 min-w-11 items-center">{h.ui("breadcrumbHome")}</Link></li>
+                    <li><Link href={h.href("home") ?? (lang === "ms" ? "/ms/" : "/")} className="link inline-flex min-h-11 min-w-11 items-center">{h.ui("breadcrumbHome")}</Link></li>
                     <li aria-hidden="true">/</li>
                     <li aria-current="page" className="text-muted">{h.tr(page.name)}</li>
                   </ol>

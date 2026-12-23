@@ -220,9 +220,11 @@ function PathImage({ name, value, onChange }: { name: string; value: string; onC
 function ImageSlot({ title, id, onChange }: { title: string; id: string; onChange: (id: string) => void }) {
   const { media, reloadMedia } = useContext(EditorContext);
   const [picking, setPicking] = useState(false);
-  const [alt, setAlt] = useState<{ en: string; ms: string } | null>(null);
-  const [note, setNote] = useState("");
+  const [altDraft, setAltDraft] = useState<{ forId: string; value: { en: string; ms: string } } | null>(null);
+  const [noteState, setNoteState] = useState<{ forId: string; text: string } | null>(null);
   const item = media.find((m) => m.id === id);
+  const alt = altDraft?.forId === id ? altDraft.value : null;
+  const note = noteState?.forId === id ? noteState.text : "";
   const current = alt ?? item?.alt;
   return (
     <div className="rounded-[4px] border border-line bg-white p-3">
@@ -233,20 +235,20 @@ function ImageSlot({ title, id, onChange }: { title: string; id: string; onChang
           <p className="text-sm text-muted">{item.width} × {item.height} · {kb(item.bytes)}</p>
           {(["en", "ms"] as const).map((l) => (
             <label key={l} className="mt-2 block text-sm font-semibold">Alt text ({l === "en" ? "EN" : "BM"})
-              <input className="input" value={current?.[l] ?? ""} onChange={(e) => setAlt({ ...current!, [l]: e.target.value })} />
+              <input className="input" value={current?.[l] ?? ""} onChange={(e) => setAltDraft({ forId: id, value: { ...current!, [l]: e.target.value } })} />
             </label>
           ))}
           {alt && (
-            <button type="button" className={`${small} mt-2`} onClick={async () => { try { await api(`/api/admin/media/${item.id}/`, { method: "PATCH", body: alt }); await reloadMedia(); setAlt(null); setNote("Alt text saved (live immediately)."); } catch (e) { setNote((e as Error).message); } }}>Save alt text</button>
+            <button type="button" className={`${small} mt-2`} onClick={async () => { try { await api(`/api/admin/media/${item.id}/`, { method: "PATCH", body: alt }); await reloadMedia(); setAltDraft(null); setNoteState({ forId: id, text: "Alt text saved (live immediately)." }); } catch (e) { setNoteState({ forId: id, text: (e as Error).message }); } }}>Save alt text</button>
           )}
         </>
       ) : (
         <p className="my-2 text-sm text-muted">No image selected.</p>
       )}
       <div className="mt-3 flex flex-wrap items-start gap-2">
-        <UploadButton text={item ? "Replace" : "Upload"} alt={item?.alt} onDone={(m) => onChange(m.id)} />
+        <UploadButton text={item ? "Replace" : "Upload"} alt={item?.alt} onDone={(m) => { setAltDraft(null); setNoteState(null); setPicking(false); onChange(m.id); }} />
         <button type="button" className={small} aria-expanded={picking} onClick={() => setPicking(!picking)}>Library</button>
-        {id && <button type="button" className={small} onClick={() => onChange("")}>Remove</button>}
+        {id && <button type="button" className={small} onClick={() => { setAltDraft(null); setNoteState(null); setPicking(false); onChange(""); }}>Remove</button>}
       </div>
       <p role="status" className="text-sm">{note}</p>
       {picking && (

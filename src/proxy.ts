@@ -35,6 +35,10 @@ export function proxy(req: NextRequest) {
     res.headers.set("x-robots-tag", "noindex, nofollow");
     res.headers.set("cache-control", "no-store");
   }
+  if (!req.nextUrl.pathname.startsWith("/media/") && !req.nextUrl.pathname.startsWith("/brand/")) {
+    // Prevent shared/Hostinger LiteSpeed proxies from serving stale SSR HTML after admin updates.
+    res.headers.set("x-litespeed-cache-control", "no-cache");
+  }
   return res;
 }
 

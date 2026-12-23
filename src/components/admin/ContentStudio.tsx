@@ -97,7 +97,25 @@ export function ContentStudio({ mode }: { mode: "sections" | "pages" | "settings
       <div className="sticky top-0 z-20 -mx-4 mb-5 flex flex-wrap items-center gap-2 border-b border-line bg-paper px-4 py-3 md:-mx-8 md:px-8">
         <h1 className="mr-auto font-display text-xl font-bold">{mode === "sections" ? "Home sections" : mode === "pages" ? "Pages" : "Site settings"}</h1>
         <button type="button" className={small} disabled={!dirty || busy} onClick={save}>Save draft</button>
-        <button type="button" className={small} disabled={busy} onClick={async () => { if (!dirty || (await save())) window.open(current && current.kind !== "home" ? `/${current.slug.en}/?preview=1` : "/?preview=1", "_blank"); }}>Preview</button>
+        <button
+          type="button"
+          className={small}
+          disabled={busy}
+          onClick={async () => {
+            const url = current && current.kind !== "home" ? `/${current.slug.en}/?preview=1` : "/?preview=1";
+            if (!dirty) {
+              window.open(url, "_blank");
+              return;
+            }
+            const win = window.open("about:blank", "_blank");
+            if (await save()) {
+              if (win) win.location.href = url;
+              else setMessage(`Draft saved. Preview ready at ${url}`);
+            } else {
+              win?.close();
+            }
+          }}
+        >Preview</button>
         <button type="button" className="btn btn-primary !min-h-11" disabled={busy || (!dirty && !draft.unpublished)} onClick={publish}>Publish</button>
         <p role="status" aria-live="polite" className="w-full text-sm font-semibold">{message || (dirty ? "Unsaved changes." : draft.unpublished ? "Saved draft not yet published." : "Everything is published.")}</p>
       </div>
@@ -155,8 +173,8 @@ export function ContentStudio({ mode }: { mode: "sections" | "pages" | "settings
                 <button type="button" className={small} onClick={() => { const key = uid("page"); setPages([...content.pages, { ...structuredClone(current), key, kind: current.kind === "home" ? "landing" : current.kind, visible: false, slug: { en: key, ms: `${key}-bm` } }]); setOpen(key); }}>Duplicate</button>
                 {current.kind !== "home" && <button type="button" className={`${small} text-[#b42318]`} onClick={() => { if (window.confirm(`Delete the page "${current.name.en}"?`)) { setPages(content.pages.filter((p) => p !== current)); setOpen(""); } }}>Delete</button>}
               </div>
-              <p className="text-sm text-muted">Type: {current.kind}. Page address is lowercase words with hyphens, without slashes.</p>
-              <Editor name="page" value={Object.fromEntries(Object.entries(current).filter(([k]) => k !== "key" && k !== "kind"))} onChange={(v) => setPages(content.pages.map((p) => (p === current ? ({ ...(v as Page), key: p.key, kind: p.kind }) : p)))} />
+              <p className="text-sm text-muted">Type: {current.kind}.{current.kind === "home" ? " The home page stays live at / and /ms/." : " Page address is lowercase words with hyphens, without slashes."}</p>
+              <Editor name="page" value={Object.fromEntries(Object.entries(current).filter(([k]) => k !== "key" && k !== "kind" && !(current.kind === "home" && (k === "slug" || k === "visible"))))} onChange={(v) => setPages(content.pages.map((p) => (p === current ? ({ ...(v as Page), key: p.key, kind: p.kind, slug: p.kind === "home" ? p.slug : (v as Page).slug, visible: p.kind === "home" ? true : (v as Page).visible }) : p)))} />
             </div>
           ) : <p>Choose a page to edit.</p>}
         </div>

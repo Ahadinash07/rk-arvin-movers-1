@@ -15,7 +15,8 @@ export function cookie(req: Request, name: string) {
 export function sameOrigin(req: Request) {
   const origin = req.headers.get("origin");
   if (!origin) return false;
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const host = (req.headers.get("x-forwarded-host")?.split(",")[0] || req.headers.get("host") || "").trim();
+  if (!host) return false;
   try {
     return new URL(origin).host === host;
   } catch {

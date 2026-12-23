@@ -159,7 +159,19 @@ export function LeadDetail({ id }: { id: string }) {
           <label className="text-sm font-semibold sm:col-span-2">Customer’s requirements<textarea name="message" rows={3} className="input" defaultValue={lead.message} /></label>
           <label className="text-sm font-semibold sm:col-span-2">Add a note<textarea name="note" rows={2} className="input" /></label>
           <button className="btn btn-dark">Save</button>
-          <button type="button" className={`${small} text-[#b42318]`} onClick={async () => { if (!window.confirm("Permanently delete this lead? This cannot be undone.")) return; await api(`/api/admin/leads/${id}/`, { method: "DELETE" }); router.push("/admin/leads/"); }}>Delete lead</button>
+          <button
+            type="button"
+            className={`${small} text-[#b42318]`}
+            onClick={async () => {
+              if (!window.confirm("Permanently delete this lead? This cannot be undone.")) return;
+              try {
+                await api(`/api/admin/leads/${id}/`, { method: "DELETE" });
+                router.push("/admin/leads/");
+              } catch (err) {
+                setMessage((err as Error).message);
+              }
+            }}
+          >Delete lead</button>
         </form>
         <div className="space-y-4">
           <section className="border border-line bg-white p-4">

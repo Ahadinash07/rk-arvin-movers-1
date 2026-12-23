@@ -1,13 +1,14 @@
-import { Content, type Page, type Section, type Settings, type Lang } from "./schema";
-import { readStore, withLock, writeStore } from "./store";
+import { Content, Page, Section, Settings, type Lang } from "./schema";
+import { readStore, restoreBackup, withLock, writeStore } from "./store";
 import { seedContent } from "../../seed/content";
 
 type Slot<T> = { draft: T; published: T; revision?: number };
+export type ContentStoreName = "settings" | "sections" | "pages";
 export type Version = { id: string; at: string; by: string; content: Content };
 
 export class Conflict extends Error {}
 
-async function slot<T>(name: "settings" | "sections" | "pages", seed: T): Promise<Slot<T>> {
+async function slot<T>(name: ContentStoreName, seed: T): Promise<Slot<T>> {
   return readStore<Slot<T>>(name, { draft: seed, published: seed, revision: 0 });
 }
 
@@ -20,9 +21,27 @@ async function all() {
   return { settings, sections, pages };
 }
 
+async function safeSlot<T>(name: ContentStoreName, seed: T, schema: { parse: (v: unknown) => T }): Promise<T> {
+  try {
+    const s = await slot<T>(name, seed);
+    return schema.parse(s.published);
+  } catch (e) {
+    console.error(`Falling back to seed ${name} after read/validation error:`, e);
+    return seed;
+  }
+}
+
 export async function getContent(which: "draft" | "published" = "published"): Promise<Content> {
+  if (which === "published") {
+    const [settings, sections, pages] = await Promise.all([
+      safeSlot("settings", seedContent.settings, Settings),
+      safeSlot("sections", seedContent.sections, Section.array()),
+      safeSlot("pages", seedContent.pages, Page.array()),
+    ]);
+    return { settings, sections, pages };
+  }
   const a = await all();
-  return { settings: a.settings[which], sections: a.sections[which], pages: a.pages[which] };
+  return { settings: a.settings.draft, sections: a.sections.draft, pages: a.pages.draft };
 }
 
 export async function getDraft() {
@@ -44,7 +63,7 @@ function checkUnique(pages: Page[]) {
     }
   }
   if (new Set(pages.map((p) => p.key)).size !== pages.length) throw new Error("Page keys must be unique.");
-  if (!pages.some((p) => p.kind === "home")) throw new Error("The home page cannot be removed.");
+  if (!pages.some((p) => p.kind === "home" && p.visible)) throw new Error("The home page must stay visible on the website.");
 }
 
 export function saveDraft(input: unknown, revision: number): Promise<number> {
@@ -92,7 +111,27 @@ export function rollback(id: string, by: string) {
   return withLock("content", async () => {
     const version = (await readStore<Version[]>("versions", [])).find((v) => v.id === id);
     if (!version) throw new Error("That version no longer exists.");
+    const valid = Content.parse(version.content);
+    checkUnique(valid.pages);
     const { revision } = await getDraft();
-    await setPublished(Content.parse(version.content), by, revision + 1);
+    await setPublished(valid, by, revision + 1);
+  });
+}
+
+/** Validates a restored content store backup before promoting it so broken backups cannot take the site down. */
+export function restoreContentBackup(name: ContentStoreName, file: string): Promise<void> {
+  return withLock("content", async () => {
+    const prev = await all();
+    await restoreBackup(name, file);
+    try {
+      const next = await all();
+      const draftContent = Content.parse({ settings: next.settings.draft, sections: next.sections.draft, pages: next.pages.draft });
+      const liveContent = Content.parse({ settings: next.settings.published, sections: next.sections.published, pages: next.pages.published });
+      checkUnique(draftContent.pages);
+      checkUnique(liveContent.pages);
+    } catch (e) {
+      await writeStore(name, prev[name], false);
+      throw new Error(`Backup ${file} could not be restored cleanly: ${(e as Error).message}`);
+    }
   });
 }

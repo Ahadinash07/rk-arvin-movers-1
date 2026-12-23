@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, readdir, rm } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -11,6 +11,7 @@ process.env.DATA_DIR = dir;
 process.env.LEAD_RATE_LIMIT = "1000";
 process.env.LEAD_FORM_ENABLED = "1";
 
+const { GET: getHealth } = await import("@/app/api/health/route");
 const { POST: postLead } = await import("@/app/api/leads/route");
 const { GET: listLeads } = await import("@/app/api/admin/leads/route");
 const { GET: exportCsv } = await import("@/app/api/admin/leads/export/route");
@@ -18,9 +19,11 @@ const { PUT: putContent } = await import("@/app/api/admin/content/route");
 const { GET: getMediaFile } = await import("@/app/media/[file]/route");
 const { createUser, login, sessionFromToken } = await import("@/lib/auth");
 const { csvCell, deleteLeads, getLeads } = await import("@/lib/leads");
-const { getContent, getDraft, publish, rollback, saveDraft, listVersions } = await import("@/lib/content");
+const { getContent, getDraft, publish, restoreContentBackup, rollback, saveDraft, listVersions } = await import("@/lib/content");
 const { addImage, getMedia } = await import("@/lib/media");
-const { siteUrl } = await import("@/lib/site");
+const { sameOrigin } = await import("@/lib/api");
+const { safeUrl, siteUrl } = await import("@/lib/site");
+const { findPage, metadataFor } = await import("@/components/site/seo");
 const { listBackups, restoreBackup } = await import("@/lib/store");
 const { seedContent } = await import("../../seed/content");
 const { Content } = await import("@/lib/schema");
@@ -231,5 +234,63 @@ describe("read-only hosting fallback", () => {
       if (prev.url === undefined) delete process.env.VERCEL_URL;
       else process.env.VERCEL_URL = prev.url;
     }
+  });
+});
+
+describe("live CMS safety and Hostinger readiness", () => {
+  it("prevents hiding the home page or saving invalid asset URLs", async () => {
+    const { content, revision } = await getDraft();
+    const hiddenHome = structuredClone(content);
+    hiddenHome.pages.find((p) => p.kind === "home")!.visible = false;
+    await expect(saveDraft(hiddenHome, revision)).rejects.toThrow(/home page must stay visible/);
+
+    const badAsset = structuredClone(content);
+    badAsset.settings.seo.ogImage = "javascript:alert(1)";
+    await expect(saveDraft(badAsset, revision)).rejects.toThrow();
+  });
+
+  it("allows previewing hidden pages only when draft mode is active", async () => {
+    const { content } = await getDraft();
+    const cloned = structuredClone(content);
+    cloned.pages[1].visible = false;
+    const slug = cloned.pages[1].slug.en;
+    expect(findPage(cloned, "en", slug, false)).toBeUndefined();
+    expect(findPage(cloned, "en", slug, true)?.key).toBe(cloned.pages[1].key);
+  });
+
+  it("keeps SEO metadata valid even with malformed ogImage input", () => {
+    const cloned = structuredClone(seedContent);
+    cloned.settings.seo.ogImage = "http://[::1";
+    expect(safeUrl(cloned.settings.seo.ogImage, "https://example.com")).toBe("https://example.com/og.jpg");
+    const meta = metadataFor(cloned, "en", cloned.pages[0]);
+    expect(meta.openGraph?.images).toBeTruthy();
+  });
+
+  it("handles multi-proxy x-forwarded-host headers and exposes /api/health", async () => {
+    const proxied = new Request("http://127.0.0.1:3000/api/auth/login/", {
+      method: "POST",
+      headers: { origin: "https://example.my", "x-forwarded-host": "example.my, internal-proxy:3000" },
+    });
+    expect(sameOrigin(proxied)).toBe(true);
+    const health = await getHealth();
+    expect(health.status).toBe(200);
+    expect((await health.json()).ok).toBe(true);
+  });
+
+  it("keeps the live website running if published JSON is corrupted on disk and rejects broken backups", async () => {
+    const settingsPath = path.join(dir, "settings.json");
+    const prevRaw = await readFile(settingsPath, "utf8");
+    try {
+      await writeFile(settingsPath, "{not valid json", "utf8");
+      const live = await getContent("published");
+      expect(live.settings.brand.name).toBe(seedContent.settings.brand.name);
+    } finally {
+      await writeFile(settingsPath, prevRaw, "utf8");
+    }
+    const backups = await listBackups("settings");
+    expect(backups.length).toBeGreaterThan(0);
+    await expect(restoreContentBackup("settings", "../missing.json")).rejects.toThrow();
+    await restoreContentBackup("settings", backups[0]);
+    expect((await getContent("published")).settings.brand.name).toBe(seedContent.settings.brand.name);
   });
 });

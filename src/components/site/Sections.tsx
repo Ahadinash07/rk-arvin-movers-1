@@ -44,8 +44,8 @@ function Heading({ eyebrow, heading, className = "" }: { eyebrow: string; headin
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   return (
     <div className="divide-y divide-line border-y border-line">
-      {items.map((f) => (
-        <details key={f.q} className="group">
+      {items.map((f, i) => (
+        <details key={`${f.q}-${i}`} className="group">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
             <h3 className="font-display text-base font-semibold">{f.q}</h3>
             <ChevronDown size={20} className="shrink-0 text-ember group-open:rotate-180" aria-hidden="true" />
@@ -84,8 +84,8 @@ export function RenderSection({ section, ctx, first }: { section: Section; ctx: 
           </div>
           {facts.length > 0 && (
             <ul className="wrap grid border-t border-white/15 sm:grid-cols-3 sm:gap-x-5">
-              {facts.map((f) => (
-                <li key={f} className="flex min-h-16 items-center gap-3 border-b border-white/10 py-3 font-display text-sm font-semibold sm:border-b-0">
+              {facts.map((f, i) => (
+                <li key={`${f}-${i}`} className="flex min-h-16 items-center gap-3 border-b border-white/10 py-3 font-display text-sm font-semibold sm:border-b-0">
                   <Check size={20} className="shrink-0 text-orange" aria-hidden="true" />{f}
                 </li>
               ))}
