@@ -5,6 +5,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   experimental: { globalNotFound: true },
   serverExternalPackages: ["@node-rs/argon2", "sharp"],
-  outputFileTracingExcludes: { "*": ["./data/**"] },
+  outputFileTracingIncludes: { "/*": ["./seed/images/**/*"] },
+  outputFileTracingExcludes: { "/*": ["./data/**", "./assets/**"], "next-server": ["./data/**", "./assets/**"] },
 };
 export default config;

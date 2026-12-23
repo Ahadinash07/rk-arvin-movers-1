@@ -9,19 +9,29 @@ import { imageAlts } from "../../seed/content";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-export async function seedMedia(): Promise<Media[]> {
-  const src = path.join(process.cwd(), "seed/images");
+const READ_ONLY_FS = new Set(["EROFS", "EACCES", "EPERM"]);
+
+export const seedImagesDir = () => path.join(process.cwd(), "seed/images");
+
+async function readSeedMedia(): Promise<Media[]> {
+  const src = seedImagesDir();
   const manifest = JSON.parse(await readFile(path.join(src, "manifest.json"), "utf8")) as Record<
     string,
     Pick<Media, "width" | "height" | "bytes" | "originalBytes">
   >;
-  await mkdir(uploadsDir(), { recursive: true });
-  const items: Media[] = [];
-  for (const [id, m] of Object.entries(manifest)) {
-    const file = `${id}.webp`;
-    await copyFile(path.join(src, file), path.join(uploadsDir(), file));
+  const createdAt = new Date().toISOString();
+  return Object.entries(manifest).map(([id, m]) => {
     const [en, ms] = imageAlts[id.replace(/-m$/, "")] ?? [id, id];
-    items.push({ id, file, ...m, alt: { en, ms }, createdAt: new Date().toISOString() });
+    return { id, file: `${id}.webp`, ...m, alt: { en, ms }, createdAt };
+  });
+}
+
+export async function seedMedia(): Promise<Media[]> {
+  const src = seedImagesDir();
+  const items = await readSeedMedia();
+  await mkdir(uploadsDir(), { recursive: true });
+  for (const item of items) {
+    await copyFile(path.join(src, item.file), path.join(uploadsDir(), item.file));
   }
   return items;
 }
@@ -29,7 +39,13 @@ export async function seedMedia(): Promise<Media[]> {
 export async function getMedia(): Promise<Media[]> {
   const existing = await readStore<Media[] | null>("media", null);
   if (existing) return existing;
-  return updateStore<Media[] | null>("media", null, async (cur) => cur ?? (await seedMedia())) as Promise<Media[]>;
+  try {
+    return (await updateStore<Media[] | null>("media", null, async (cur) => cur ?? (await seedMedia()))) as Media[];
+  } catch (e) {
+    // Serverless platforms like Vercel mount the app directory read-only; serve bundled seed media without writing.
+    if (READ_ONLY_FS.has((e as NodeJS.ErrnoException).code ?? "")) return readSeedMedia();
+    throw e;
+  }
 }
 
 const REAL_TYPES = new Set(["jpeg", "png", "webp", "heif", "avif", "tiff"]);

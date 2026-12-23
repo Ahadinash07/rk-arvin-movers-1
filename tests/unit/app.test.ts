@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -15,10 +15,12 @@ const { POST: postLead } = await import("@/app/api/leads/route");
 const { GET: listLeads } = await import("@/app/api/admin/leads/route");
 const { GET: exportCsv } = await import("@/app/api/admin/leads/export/route");
 const { PUT: putContent } = await import("@/app/api/admin/content/route");
+const { GET: getMediaFile } = await import("@/app/media/[file]/route");
 const { createUser, login, sessionFromToken } = await import("@/lib/auth");
 const { csvCell, deleteLeads, getLeads } = await import("@/lib/leads");
 const { getContent, getDraft, publish, rollback, saveDraft, listVersions } = await import("@/lib/content");
 const { addImage, getMedia } = await import("@/lib/media");
+const { siteUrl } = await import("@/lib/site");
 const { listBackups, restoreBackup } = await import("@/lib/store");
 const { seedContent } = await import("../../seed/content");
 const { Content } = await import("@/lib/schema");
@@ -187,5 +189,47 @@ describe("backups and erasure", () => {
     expect(removed).toBeGreaterThan(0);
     expect(await listBackups("leads")).toHaveLength(0);
     expect((await readdir(dir)).some((f) => f.endsWith(".tmp"))).toBe(false);
+  });
+});
+
+describe("read-only hosting fallback", () => {
+  it("serves seed media in memory when DATA_DIR cannot be created", async () => {
+    const roParent = await mkdtemp(path.join(os.tmpdir(), "rk-ro-"));
+    await chmod(roParent, 0o555);
+    process.env.DATA_DIR = path.join(roParent, "data");
+    try {
+      const items = await getMedia();
+      expect(items.some((m) => m.file === "loading-bay.webp")).toBe(true);
+      const res = await getMediaFile(new Request("http://localhost/media/loading-bay.webp"), {
+        params: Promise.resolve({ file: "loading-bay.webp" }),
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/webp");
+    } finally {
+      process.env.DATA_DIR = dir;
+      await chmod(roParent, 0o755);
+      await rm(roParent, { recursive: true, force: true });
+    }
+  });
+
+  it("derives siteUrl from Vercel env vars when SITE_URL is unset", () => {
+    const prev = { site: process.env.SITE_URL, prod: process.env.VERCEL_PROJECT_PRODUCTION_URL, url: process.env.VERCEL_URL };
+    try {
+      delete process.env.SITE_URL;
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = "example.vercel.app";
+      process.env.VERCEL_URL = "preview.vercel.app";
+      expect(siteUrl()).toBe("https://example.vercel.app");
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      expect(siteUrl()).toBe("https://preview.vercel.app");
+      process.env.SITE_URL = "https://custom.example/";
+      expect(siteUrl()).toBe("https://custom.example");
+    } finally {
+      if (prev.site === undefined) delete process.env.SITE_URL;
+      else process.env.SITE_URL = prev.site;
+      if (prev.prod === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      else process.env.VERCEL_PROJECT_PRODUCTION_URL = prev.prod;
+      if (prev.url === undefined) delete process.env.VERCEL_URL;
+      else process.env.VERCEL_URL = prev.url;
+    }
   });
 });

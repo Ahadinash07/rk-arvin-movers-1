@@ -50,7 +50,12 @@ export function handleError(e: unknown) {
   const err = e as NodeJS.ErrnoException;
   if (err.code) {
     console.error("api error", err.code);
-    return fail(500, "The server could not complete this. Try again.");
+    return fail(
+      500,
+      err.code === "EROFS"
+        ? "This deployment storage is read-only. Set a persistent server disk to save changes."
+        : "The server could not complete this. Try again.",
+    );
   }
   return fail(400, err.message);
 }
